@@ -172,15 +172,38 @@ public class CodeGenerator {
         return name.replaceAll("[^a-zA-Z0-9_]", "_");
     }
 
-    // NEW METHOD: Properly escape strings for Java code
+    // Properly escape strings for Java code
     private String escapeJavaString(String input) {
         if (input == null) return "";
-        return input
-                .replace("\\", "\\\\")   // Escape backslashes first
-                .replace("\"", "\\\"")   // Escape double quotes
-                .replace("\n", "\\n")    // Escape newlines
-                .replace("\r", "\\r")    // Escape carriage returns
-                .replace("\t", "\\t");   // Escape tabs
+        
+        StringBuilder result = new StringBuilder();
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+            if (c == '\\' && i + 1 < input.length()) {
+                char next = input.charAt(i + 1);
+                // Check if this is already an escape sequence like \" \\ \n \r \t
+                if (next == '"' || next == '\\' || next == 'n' || next == 'r' || next == 't') {
+                    // Already escaped, copy both characters and skip next
+                    result.append(c);
+                    result.append(next);
+                    i++; // Skip the next character since we've handled it
+                    continue;
+                }
+                // Lone backslash, escape it
+                result.append("\\\\");
+            } else if (c == '"') {
+                result.append("\\\"");
+            } else if (c == '\n') {
+                result.append("\\n");
+            } else if (c == '\r') {
+                result.append("\\r");
+            } else if (c == '\t') {
+                result.append("\\t");
+            } else {
+                result.append(c);
+            }
+        }
+        return result.toString();
     }
 
     public void writeToFile(String filename) throws IOException {

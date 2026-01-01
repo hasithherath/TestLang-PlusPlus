@@ -1,18 +1,21 @@
 import React, { useEffect, useState, useRef } from 'react';
-import { Code, CheckCircle2, XCircle, AlertCircle, Copy, Check } from 'lucide-react';
+import { Code, CheckCircle2, XCircle, AlertCircle, Copy, Check, Loader2 } from 'lucide-react';
 import gsap from 'gsap';
-import { CompileResponse, ExecuteResponse, TabType } from '../types/compiler';
+import { CompileResponse, ExecuteResponse, TabType, LoadingOperation, LOADING_MESSAGES } from '../types/compiler';
+
 interface OutputPanelProps {
   compileResult: CompileResponse | null;
   executeResult: ExecuteResponse | null;
   activeTab: TabType;
   onTabChange: (tab: TabType) => void;
+  loadingOperation: LoadingOperation;
 }
 export function OutputPanel({
   compileResult,
   executeResult,
   activeTab,
-  onTabChange
+  onTabChange,
+  loadingOperation
 }: OutputPanelProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   const [prevTab, setPrevTab] = useState(activeTab);
@@ -81,7 +84,16 @@ export function OutputPanel({
       {/* Content Area */}
       <div className="flex-1 overflow-auto p-6 bg-[#1a1a2e]/50 relative">
         <div ref={contentRef} className="h-full">
-          {activeTab === 'generated' ? <div className="h-full">
+          {/* Loading State - reusable for compile and run operations */}
+          {loadingOperation ? (
+            <div className="flex flex-col items-center justify-center h-full">
+              <Loader2 className="w-12 h-12 text-primary-start animate-spin mb-6" />
+              <h3 className="text-xl font-bold text-gray-300 mb-2">
+                {LOADING_MESSAGES[loadingOperation]}
+              </h3>
+              <p className="text-gray-500 text-sm">Please wait...</p>
+            </div>
+          ) : activeTab === 'generated' ? <div className="h-full">
               {compileResult ? compileResult.success ? <div className="relative">
                     <button onClick={handleCopy} className="absolute top-2 right-2 p-2 bg-white/10 hover:bg-white/20 rounded-lg transition-colors flex items-center gap-2 text-sm text-white">
                       {copied ? <>

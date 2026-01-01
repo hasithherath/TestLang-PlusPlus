@@ -6,7 +6,7 @@ import { ActionBar } from './components/ActionBar';
 import { OutputPanel } from './components/OutputPanel';
 import { StatusBar } from './components/StatusBar';
 import { useCompiler } from './hooks/useCompiler';
-import { TabType } from './types/compiler';
+import { TabType, LoadingOperation } from './types/compiler';
 const DEFAULT_CODE = `config {
   base_url = "http://localhost:8080";
 }
@@ -39,6 +39,10 @@ export function App() {
     compileCode,
     runTests
   } = useCompiler();
+
+  // Derive loading operation for reusable loading state
+  const loadingOperation: LoadingOperation = isCompiling ? 'compile' : isRunning ? 'run' : null;
+
   // Calculate line count and test count
   const lineCount = code.split('\n').length;
   const testCount = (code.match(/test\s+\w+\s*{/g) || []).length;
@@ -85,7 +89,8 @@ export function App() {
   };
   const handleRun = async () => {
     setActiveTab('results');
-    await runTests(code);
+    // Don't pass code - let useCompiler use the compiled generatedCode
+    await runTests();
   };
   const handleLoadExample = () => {
     // Animate editor flash
@@ -112,7 +117,7 @@ export function App() {
       URL.revokeObjectURL(url);
     }
   };
-  return <div className="min-h-screen bg-background text-text-primary font-sans selection:bg-primary-start/30 selection:text-white overflow-hidden flex flex-col">
+  return <div className="flex flex-col min-h-screen overflow-hidden font-sans bg-background text-text-primary selection:bg-primary-start/30 selection:text-white">
       <Header />
 
       <main className="flex-1 p-4 md:p-8 pt-4 max-w-[1920px] mx-auto w-full">
@@ -123,13 +128,12 @@ export function App() {
             onRunTests={handleRun}
             onLoadExample={handleLoadExample}
             onDownloadJava={handleDownload}
-            isCompiling={isCompiling}
-            isRunning={isRunning}
             hasGeneratedCode={!!compileResult?.generatedCode}
+            loadingOperation={loadingOperation}
           />
 
           {/* Bottom Row - Editor and Output Panels */}
-          <div className="flex flex-col lg:flex-row gap-6 flex-1 min-h-0">
+          <div className="flex flex-col flex-1 min-h-0 gap-6 lg:flex-row">
             {/* Left Panel - Editor */}
             <div ref={leftPanelRef} className="w-full lg:w-[55%] h-full flex flex-col">
               <CodeEditor code={code} onChange={val => setCode(val || '')} onCompile={handleCompile} onRun={handleRun} onLoadExample={handleLoadExample} onDownload={handleDownload} isCompiling={isCompiling} isRunning={isRunning} hasGeneratedCode={!!compileResult?.generatedCode} />
@@ -137,7 +141,7 @@ export function App() {
 
             {/* Right Panel - Output */}
             <div ref={rightPanelRef} className="w-full lg:w-[45%] h-full">
-              <OutputPanel compileResult={compileResult} executeResult={executeResult} activeTab={activeTab} onTabChange={setActiveTab} />
+              <OutputPanel compileResult={compileResult} executeResult={executeResult} activeTab={activeTab} onTabChange={setActiveTab} loadingOperation={loadingOperation} />
             </div>
           </div>
         </div>
@@ -146,7 +150,7 @@ export function App() {
       <StatusBar isConnected={true} lineCount={lineCount} testCount={testCount} />
 
       {/* Background Ambience */}
-      <div className="fixed top-0 left-0 w-full h-full pointer-events-none -z-20 overflow-hidden">
+      <div className="fixed top-0 left-0 w-full h-full overflow-hidden pointer-events-none -z-20">
         <div className="absolute top-[-10%] right-[-5%] w-[500px] h-[500px] bg-primary-end/10 rounded-full blur-[120px] animate-pulse-slow" />
         <div className="absolute bottom-[-10%] left-[-5%] w-[600px] h-[600px] bg-accent-cyan/5 rounded-full blur-[120px] animate-pulse-slow" style={{
         animationDelay: '1.5s'

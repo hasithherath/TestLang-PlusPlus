@@ -1,11 +1,12 @@
+import { LoadingOperation } from '../types/compiler';
+
 interface ActionBarProps {
   onCompile: () => void;
   onRunTests: () => void;
   onLoadExample: () => void;
   onDownloadJava: () => void;
-  isCompiling: boolean;
-  isRunning: boolean;
   hasGeneratedCode: boolean;
+  loadingOperation: LoadingOperation;
 }
 
 export function ActionBar({
@@ -13,11 +14,12 @@ export function ActionBar({
   onRunTests,
   onLoadExample,
   onDownloadJava,
-  isCompiling,
-  isRunning,
-  hasGeneratedCode
+  hasGeneratedCode,
+  loadingOperation
 }: ActionBarProps) {
-  const isOperationInProgress = isCompiling || isRunning;
+  const isOperationInProgress = loadingOperation !== null;
+  const isCompiling = loadingOperation === 'compile';
+  const isRunning = loadingOperation === 'run';
 
   return (
     <nav className="action-bar" role="toolbar" aria-label="Code actions">
@@ -29,9 +31,17 @@ export function ActionBar({
           disabled={isOperationInProgress}
           aria-busy={isCompiling}
         >
-          <span className="action-btn-icon" aria-hidden="true">🔨</span>
-          <span className="action-btn-label">Compile Code</span>
-          {isCompiling && <span className="action-btn-spinner" aria-hidden="true" />}
+          {isCompiling ? (
+            <>
+              <span className="action-btn-spinner" aria-hidden="true" />
+              <span className="action-btn-label">Compiling...</span>
+            </>
+          ) : (
+            <>
+              <span className="action-btn-icon" aria-hidden="true">🔨</span>
+              <span className="action-btn-label">Compile Code</span>
+            </>
+          )}
         </button>
 
         <button
@@ -41,9 +51,17 @@ export function ActionBar({
           disabled={isOperationInProgress}
           aria-busy={isRunning}
         >
-          <span className="action-btn-icon" aria-hidden="true">▶</span>
-          <span className="action-btn-label">Run Tests</span>
-          {isRunning && <span className="action-btn-spinner" aria-hidden="true" />}
+          {isRunning ? (
+            <>
+              <span className="action-btn-spinner" aria-hidden="true" />
+              <span className="action-btn-label">Running...</span>
+            </>
+          ) : (
+            <>
+              <span className="action-btn-icon" aria-hidden="true">▶</span>
+              <span className="action-btn-label">Run Tests</span>
+            </>
+          )}
         </button>
 
         <button
