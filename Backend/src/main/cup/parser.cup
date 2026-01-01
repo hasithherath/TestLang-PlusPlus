@@ -1,0 +1,196 @@
+package com.testlang;
+
+import java.util.*;
+import java_cup.runtime.*;
+
+/* tokens from lexer */
+
+terminal Token CONFIG, BASE_URL, HEADER, LET, TEST;
+terminal Token GET, POST, PUT, DELETE;
+terminal Token EXPECT, STATUS, BODY, CONTAINS;
+terminal Token EQUALS, LBRACE, RBRACE, SEMICOLON;
+terminal Token LPAREN, RPAREN, DOLLAR;
+terminal Token STRING, IDENTIFIER, NUMBER;
+
+/* non-terminals */
+non terminal TestFile file;
+non terminal List<Variable> variable_list;
+non terminal Config config;
+non terminal Variable variable;
+non terminal List<Test> test_list;
+non terminal Test test;
+non terminal List<Request> request_list;
+non terminal Request request;
+non terminal List<Assertion> assertion_list;
+non terminal Assertion assertion;
+non terminal Map<String, String> header_list;
+non terminal String string_value;
+
+
+/* Precedence (helps resolve conflicts) */
+precedence left SEMICOLON;
+
+/* Start symbol */
+start with file;
+
+
+/* Grammer rules */
+
+file ::= config:c variable_list:v test_list:t
+        {: TestFile file = new TestFile();
+              file.config = c;
+              file.variables = v;
+              file.tests = t;
+              RESULT = file;
+        :}
+        | variable_list:v test_list:t
+        {: TestFile file = new TestFile();
+              file.config = null;
+              file.variables = v;
+              file.tests = t;
+              RESULT = file;
+        :}
+        | test_list:t
+        {: TestFile file = new TestFile();
+                file.config = null;
+                file.variables = new ArrayList<>();
+                file.tests = t;
+                RESULT = file;
+        :}
+        ;
+
+config ::= CONFIG LBRACE BASE_URL EQUALS string_value:url SEMICOLON header_list:h RBRACE
+        {: Config config = new Config();
+              config.baseUrl = url;
+              config.headers = h;
+              RESULT = config;
+        :}
+        | CONFIG LBRACE BASE_URL EQUALS string_value:url SEMICOLON RBRACE
+        {: Config config = new Config();
+              config.baseUrl = url;
+              config.headers = new HashMap<>();
+              RESULT = config;
+        :}
+        ;
+
+variable_list ::= variable:v
+        {: List<Variable> list = new ArrayList<>();
+                 list.add(v);
+                 RESULT = list; :}
+         | variable_list:v variable:x
+        {: v.add(x); RESULT = v; :}
+         ;
+
+
+variable ::= LET IDENTIFIER:name EQUALS string_value:value SEMICOLON
+        {: RESULT =  new Variable(name.getValue(), value); :}
+        | LET IDENTIFIER:name EQUALS NUMBER:value SEMICOLON
+        {: RESULT =  new Variable(name.getValue(), value.getValue()); :}
+
+
+        ;
+
+
+/* Tests */
+test_list ::= test:t
+        {: List<Test> ts = new ArrayList<>();
+            ts.add(t);
+            RESULT = ts;
+            :}
+         | test_list:ts test:t
+        {: ts.add(t); RESULT = ts; :}
+         ;
+
+test ::= TEST IDENTIFIER:name LBRACE request_list:reqs assertion_list:asns RBRACE
+        {: Test test = new Test(name.getValue());
+
+              test.requests = reqs;
+              test.assertions = asns;
+              RESULT = test;
+        :}
+
+        ;
+
+/* Requests */
+request_list ::=
+        {: RESULT = new ArrayList<>();     :}
+         | request_list:req request:r
+        {: req.add(r); RESULT = req; :}
+         ;
+
+request ::= GET string_value:path SEMICOLON
+        {: RESULT = new Request("GET", path);
+        :}
+        | POST string_value:path LBRACE header_list:h BODY EQUALS string_value:body SEMICOLON RBRACE SEMICOLON
+        {: Request req = new Request("POST", path);
+              req.headers = h;
+              req.body = body;
+              RESULT = req;
+        :}
+        | POST string_value:path LBRACE BODY EQUALS string_value:body SEMICOLON RBRACE SEMICOLON
+        {: Request req = new Request("POST", path);
+              req.body = body;
+              RESULT = req;
+        :}
+
+        | POST string_value:path SEMICOLON
+        {: RESULT = new Request("POST", path); :}
+
+
+        | PUT string_value:path LBRACE header_list:h BODY EQUALS string_value:body SEMICOLON RBRACE SEMICOLON
+        {: Request req = new Request("PUT", path);
+              req.headers = h;
+              req.body = body;
+              RESULT = req; :}
+
+        | PUT string_value:path LBRACE BODY EQUALS string_value:body SEMICOLON RBRACE SEMICOLON
+        {: Request req = new Request("PUT", path);
+              req.body = body;
+              RESULT = req; :}
+        | PUT string_value:path SEMICOLON
+        {: Request req = new Request("PUT", path);
+              RESULT = req; :}
+
+        | DELETE string_value:path SEMICOLON
+        {: Request req = new Request("DELETE", path);
+              RESULT = req;
+        :}
+        ;
+
+
+/* Headers */
+
+header_list ::= HEADER string_value:key EQUALS string_value:val SEMICOLON
+        {: Map<String, String> headers = new HashMap<>();
+           headers.put(key, val);
+           RESULT = headers; :}
+         | header_list:h HEADER string_value:key EQUALS string_value:val  SEMICOLON
+        {: h.put(key, val);
+           RESULT = h; :}
+         ;
+
+/* Assertions */
+assertion_list ::= assertion:a
+               {: List<Assertion> asns = new ArrayList<>();
+                  asns.add(a);
+                  RESULT = asns; :}
+            | assertion_list:as assertion:a
+               {: as.add(a);
+                  RESULT = as; :}
+            ;
+
+assertion ::= EXPECT STATUS EQUALS NUMBER:num SEMICOLON
+              {: RESULT = new Assertion("status", "=", num.getValue()); :}
+              | EXPECT HEADER string_value:key EQUALS string_value:val SEMICOLON
+              {: RESULT = new Assertion("header", key, "=", val); :}
+              | EXPECT HEADER string_value:key CONTAINS string_value:sub SEMICOLON
+              {: RESULT = new Assertion("header", key, "contains", sub); :}
+              | EXPECT BODY CONTAINS string_value:sub SEMICOLON
+              {: RESULT = new Assertion("body", null, "contains", sub); :}
+              ;
+
+/* String values */
+
+string_value ::= STRING:s
+                 {: RESULT = s.getValue(); :}
+                 ;
