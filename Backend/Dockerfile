@@ -13,11 +13,14 @@ WORKDIR /app
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
-# Extract the JAR so Java compiler is accessible
+# Copy and extract the JAR
 COPY --from=build /app/target/*.jar app.jar
 RUN mkdir -p /app/extracted && cd /app/extracted && jar -xf /app/app.jar
 
+# Copy startup script
+COPY start.sh /app/start.sh
+RUN chmod +x /app/start.sh && sed -i 's/\r$//' /app/start.sh
+
 EXPOSE 8080
 
-# Run using exploded JAR format so ToolProvider.getSystemJavaCompiler() works
-ENTRYPOINT ["java", "--add-opens", "java.base/java.lang=ALL-UNNAMED", "-cp", "/app/extracted/BOOT-INF/classes:/app/extracted/BOOT-INF/lib/*", "com.testlang.TestForgeApplication"]
+ENTRYPOINT ["/app/start.sh"]
